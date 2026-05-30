@@ -1,0 +1,23 @@
+# Dependencias
+node_modules
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build outputs
+dist
+build
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Docker
+postgres_data

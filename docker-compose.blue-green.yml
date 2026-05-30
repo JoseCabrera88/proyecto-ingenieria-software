@@ -1,0 +1,59 @@
+# Blue-Green Deployment Demo with Nginx
+# Usage: docker-compose -f docker-compose.blue-green.yml up -d
+# Then run ./scripts/swap.sh to switch traffic
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: taskmanager
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8090:80"
+    volumes:
+      - ./nginx/blue-green.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - blue
+      - green
+
+  blue:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/taskmanager?schema=public
+      JWT_SECRET: blue_green_demo_secret
+      PORT: 3000
+      NODE_ENV: production
+      VERSION: blue
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  green:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/taskmanager?schema=public
+      JWT_SECRET: blue_green_demo_secret
+      PORT: 3000
+      NODE_ENV: production
+      VERSION: green
+    ports:
+      - "3002:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Nota: Este ejemplo demuestra Blue-Green para el backend API.
+  # Para una demo completa full-stack, se pueden agregar frontends
+  # estaticos servidos por Nginx con logica de swap similar.
